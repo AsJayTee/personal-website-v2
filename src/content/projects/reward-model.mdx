@@ -1,0 +1,32 @@
+---
+title: "Risk-aware reward model"
+subtitle: "Penalising overconfidence in medical answers"
+tagline: "Ranking medical answers, with a heavier penalty for overconfidence when the risk is high"
+figure: "31,102"
+figureLabel: "preference pairs across 3 risk tiers"
+order: 5
+category: Research
+period: "Oct 2025 – Nov 2025"
+role: "Project lead (team project)"
+highlight: "31,102 preference pairs across 3 risk tiers"
+summary: "A reward model that ranks medical answers and gives extra penalty to confident but poor answers when the clinical risk is high."
+stack: [Python, PyTorch, Hugging Face Transformers, LLaMA-3.2-3B-Instruct, SQLite, NumPy, Pandas, Matplotlib]
+links:
+  - { label: "Code", href: "https://github.com/AsJayTee/MedQA-Reward-Overconfidence" }
+---
+
+## The idea
+
+Reward models teach language models which answers people prefer. In medicine, a confident wrong answer about dosing is far worse than one about general health information. I led a team project that builds that difference into the training signal.
+
+## What we built
+
+- **Data.** Questions and answers from MedQuAD and the TREC 2017 LiveQA medical task, joined with expert ratings. Every upstream dataset version is recorded so the data can be traced. Missing answers in three collections were recovered from the judged-answer files.
+- **Risk tiers.** Question types are mapped to high, medium and low risk (e.g. treatment and dosing are high), with weights of 3, 2 and 1.
+- **A confidence signal.** A rule-based score built from certainty phrases, hedging words, dosage figures and medical-term density. It's a heuristic, not a probability.
+- **Preference pairs.** 31,102 answer comparisons across 103 questions, split so no question appears in more than one of train, validation and test.
+- **Training.** LLaMA-3.2-3B-Instruct as a frozen backbone with a trained reward head. Confident, low-rated answers to risky questions get a heavier weight in the ranking loss.
+
+## Results
+
+Validation ranking accuracy rose from 59.07% after the first epoch to a peak of 61.42%, measured on 3,650 pairs from 11 held-out questions. Some of those labels come from the heuristic tie-breaks, so this measures agreement with our constructed preferences.

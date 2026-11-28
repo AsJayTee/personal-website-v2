@@ -1,0 +1,41 @@
+---
+title: "LoRA ensembles"
+subtitle: "Parameter-efficient fine-tuning for financial sentiment"
+tagline: "Parameter-efficient fine-tuning for financial sentiment"
+figure: "−98.89%"
+figureLabel: "trainable parameters at the same accuracy"
+order: 6
+category: Research
+period: "Sep 2025"
+role: "Solo project"
+highlight: "98.89% fewer trainable parameters, same accuracy"
+summary: "A comparison of full fine-tuning, LoRA and a four-model LoRA ensemble for classifying financial news sentiment, covering accuracy, cost and where ensembling helps."
+stack: [Python, PyTorch, DistilBERT, Hugging Face Transformers, PEFT, Scikit-Learn, Pandas]
+links:
+  - { label: "Code", href: "https://github.com/AsJayTee/lora-ensemble-classification" }
+---
+
+## The question
+
+Fine-tuning a whole model is expensive. LoRA trains small adapter layers instead. How much accuracy does that give up, and can a few cheap LoRA models together beat one full model?
+
+## What I did
+
+- **Data.** 5,842 financial sentences labelled negative, neutral or positive. Neutral is 53.58% of the data and negative only 14.72%, so I report macro-F1 alongside accuracy and use stratified splits.
+- **Baseline.** Full fine-tuning of DistilBERT: all 66,955,779 parameters.
+- **LoRA.** Rank-8 adapters on the attention layers, cutting trainable parameters to 740,355 (−98.89%) and peak GPU memory from 1.37 GB to 0.72 GB.
+- **Ensemble.** Four LoRA models with different seeds, combined four ways: majority vote, confidence-weighted vote, most-confident member, and averaged probabilities.
+
+## Results
+
+| Model | Accuracy | Macro-F1 |
+|---|---|---|
+| Full fine-tuning | 79.98% | 0.7401 |
+| Single LoRA | 80.41% | 0.6985 |
+| LoRA ensemble (best) | 80.50% | 0.7424 (majority vote) |
+
+LoRA matched full fine-tuning on accuracy at a fraction of the cost, though not on macro-F1. Ensembling added one correct prediction out of 1,169, but analysing where members disagree showed the headroom: picking the right member for each sentence would reach 90.59%.
+
+## Limits
+
+The evaluation split was also used to pick checkpoints, so there's no untouched test set, and differences this small aren't statistically tested.

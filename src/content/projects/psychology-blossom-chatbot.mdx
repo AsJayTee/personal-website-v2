@@ -1,0 +1,34 @@
+---
+title: "Psychology Blossom chatbot"
+subtitle: "A RAG assistant and therapist matcher for a counselling practice"
+tagline: "A RAG assistant and therapist matcher for a counselling practice"
+figure: "24/7"
+figureLabel: "answers for clients, with handoff to staff"
+order: 4
+category: Client
+period: "Dec 2024 – Jan 2025"
+role: "Freelance developer"
+highlight: "Live on psychologyblossom.com"
+summary: "A chatbot for Psychology Blossom, a Singapore counselling service, that answers client questions around the clock and matches people with a suitable therapist."
+stack: [Python, Google Cloud Platform, OpenAI API, FAISS, JavaScript]
+links:
+  - { label: "Live site", href: "https://psychologyblossom.com/" }
+  - { label: "Code", href: "https://github.com/AsJayTee/PB-Chatbot" }
+---
+
+## The brief
+
+Psychology Blossom wanted to answer common questions at any hour and help new clients find the right therapist, without its small team being on call.
+
+<Placeholder label="the chatbot on psychologyblossom.com" ratio="16/10" />
+
+## What I built
+
+- **Answers grounded in the practice's own content.** A retrieval-augmented system using FAISS, so answers come from Psychology Blossom's information rather than the model's guesses.
+- **Therapist matching.** Filtering on several factors, with fuzzy matching on what people type and memory of their stated preferences.
+- **Reliable actions.** A tool-calling layer that keeps the LLM out of the parts that must be exact.
+- **Handoff to people.** The bot passes the conversation to staff when it should.
+- **Deployment.** Runs on Google Cloud Platform and is embedded in the practice's website.
+
+> "Jin Thau was a pleasure to work with. He understood our requirements perfectly and delivered a solution that exceeded our expectations."
+> **Anna Nikitenko**, Analytics Head, Psychology Blossom

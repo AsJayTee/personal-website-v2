@@ -1,0 +1,60 @@
+---
+title: "Foursight"
+subtitle: "Graph learning for m6A detection from nanopore RNA sequencing"
+tagline: "Graph learning for detecting RNA modifications from nanopore data"
+figure: "1st"
+figureLabel: "place in the DSA4262 competition"
+order: 1
+category: Research
+period: "Sep 2026 – Nov 2026"
+role: "Team lead (team of 4)"
+highlight: "1st place, DSA4262 cohort-wide competition"
+summary: "A graph neural network ensemble that finds m6A RNA modifications by letting neighbouring sites on a transcript share evidence. It took 1st place in the DSA4262 competition."
+stack: [Python, PyTorch, NumPy, Pandas, Scikit-Learn, LightGBM, AWS, Weights & Biases, React, Vite]
+links:
+  - { label: "Code", href: "https://github.com/AsJayTee/DSA4262-Foursight" }
+  - { label: "Results platform", href: "https://asjaytee.github.io/DSA4262-Foursight/" }
+---
+
+## The problem
+
+m6A is a chemical mark on RNA that shapes how genes are expressed. Nanopore sequencing reads RNA directly as an electrical signal, so in principle it can spot these marks, but the signal is noisy and only about 4.5% of candidate sites are modified.
+
+Existing detectors such as m6Anet score each candidate site on its own. Nearby sites on the same transcript carry related evidence, and none of the published methods or public code we found uses it.
+
+## What I built
+
+I led a team of four on an NUS course project using data from the Genome Institute of Singapore. I owned the modelling, evaluation, engineering and results platform, and wrote the first drafts of the report.
+
+- **Read encoder.** A DeepSets network summarises each site's set of nanopore reads (9 signal features per read plus the 7-nucleotide sequence) into one site vector.
+- **Sites as a graph.** The candidate sites on each transcript form a graph, so evidence can flow between neighbours. I built and compared three designs. The main one is a two-head H2GCN that keeps a site's own evidence separate from its neighbours'.
+- **Learning from a failure.** A standard GCN scored about 0.14 PR AUC below LightGBM. Averaging over neighbours diluted each site's own evidence, which matters when positives are rare. Separating the two channels fixed it, and swapping neighbours for random sites removed most of the gain, so the graph structure is doing the work.
+- **Final model.** An ensemble of 3 designs × 2 seeds, trained on AWS. I reimplemented inference in plain NumPy so predictions need no deep-learning framework, with unit tests that check it against the PyTorch model.
+
+## Evaluation
+
+Every split groups whole genes (5-fold cross-validation shared across both cell lines), so no gene appears in both training and testing. Results come with 1,000-resample gene-level bootstrap intervals and paired significance tests.
+
+| PR AUC (held-out genes) | HCT116 | HEK293T |
+|---|---|---|
+| **Foursight** | **0.607** | **0.460** |
+| m6Anet | 0.503* | 0.356 |
+| LightGBM baseline | 0.472 | 0.392 |
+
+\*m6Anet was pretrained on HCT116, so its HCT116 score isn't held out. The clean comparison is HEK293T: **+0.105 PR AUC** (p &lt; 0.001).
+
+- **New cell line.** Trained on HCT116 alone, two of the graph models beat m6Anet on unseen HEK293T by +0.073 and +0.076 PR AUC.
+- **Few reads.** With reads thinned to 1, 3 and 10 per site (simulated), PR AUC stayed at 0.333, 0.451 and 0.534, against 0.140, 0.221 and 0.368 for LightGBM.
+- **Outside data.** Applied to SG-NEx samples and checked against independent GLORI labels, it beat m6Anet on H9 (+0.038) and HepG2 (+0.103), with no clear difference on A549.
+
+## Engineering
+
+The project is an installable Python package with a command-line predictor, config-driven experiments tracked in Weights & Biases, 41 recorded design decisions, and every reported number traced to a committed result file. It scores 1,302,514 sites in about 5 minutes on an 8-core laptop.
+
+I also built a React results site that helps researchers shortlist which sites of a gene to test first, with separate pages for the public, scientists and model statistics.
+
+<Placeholder label="Foursight results platform" ratio="16/10" />
+
+## Limits
+
+Scores are relative ranks, not probabilities. The low-read results come from simulated thinning, and GLORI labels are incomplete.

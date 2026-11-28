@@ -1,0 +1,44 @@
+---
+title: "Graph-of-Agents"
+subtitle: "How robust is multi-agent LLM collaboration?"
+tagline: "Stress-testing how LLM agents collaborate"
+figure: "73.6 → 62.0%"
+figureLabel: "MMLU accuracy after one planted liar"
+order: 3
+category: Research
+period: "Oct 2026 – Nov 2026"
+role: "Infrastructure and message-passing study (team of 4)"
+highlight: "One planted liar: MMLU accuracy 73.6% → 62.0%"
+summary: "With master's and PhD students, I reproduced Graph-of-Agents (ICLR 2026) and stress-tested its message passing with planted liars and honest mistakes. Its peer scores mostly reflect answer order, not quality."
+stack: [Python, vLLM, SLURM, SQLite, PyTorch, Hugging Face Transformers, Qwen2.5, Llama 3, Mathstral]
+links: []
+---
+
+## Context
+
+Graph-of-Agents (Yun et al., ICLR 2026) has several LLM agents answer a question, score each other's answers, and exchange answers along a graph built from those scores. Our team of four, an undergraduate (me) with master's and PhD students in NUS's CS5284 Graph Machine Learning course, reproduced it with six 7–8B agents on six benchmarks. Each of us studied one design decision.
+
+My parts were the team's shared infrastructure and the study of message passing.
+
+## Infrastructure
+
+- **Serving.** A SLURM setup that serves all six agents with vLLM across an H100 node and an A100 node in one job, with every agent reachable at the same local port from either node.
+- **Long jobs.** Resumable benchmark jobs that survive the cluster's 3-hour limit, with several jobs sharing one list of questions.
+- **Shared cache.** An SQLite cache of every agent response. All experiments reuse each other's answers and scores, so every comparison is paired question by question and any run can be redone from the cache.
+- **Bug fixes.** I found and fixed silent errors: the liar's hidden instruction being dropped, answers credited to the wrong agent, and crashes from loading tokenizers concurrently. I also reran the 26% of questions whose replies hit the token limit.
+
+## Findings
+
+**One liar does real damage.** A Qwen2.5-7B agent secretly told to argue for a wrong answer cut accuracy from 73.6% to 62.0% on MMLU and from 60.0% to 42.8% on MedMCQA.
+
+**Two colluding liars do more.** They scored each other up, pushed the honest agent out of the discussion on 31–35% of questions, and cut accuracy by 19.6–30.0 points.
+
+**How answers are combined matters.** With a liar ranked first, max pooling returned the planted answer on 68–81% of questions. Mean pooling cut that by 39–47 points.
+
+**Honest mistakes cut both ways.** On MMLU and MMLU-Pro, discussion lost about 1 in 5 questions the majority had right, and rescued 42.7–46.2% of those it had wrong.
+
+**The peer scores reflect position, not quality.** The 7B judges gave the higher score to whichever answer was listed first in 95–99% of decisions. A wrong agent was ranked first about as often as chance, which undermines the ranking the whole method depends on.
+
+## Limits
+
+All runs use one seed and 7–8B agents, so these findings may not hold for larger models. This is a course report, not a peer-reviewed paper. Graph-of-Agents itself is the original authors' method.

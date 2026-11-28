@@ -1,0 +1,53 @@
+---
+title: "TetrahouseTV"
+subtitle: "Website, SEO and automations for a Sydney film studio"
+tagline: "Technical lead for a Sydney film studio: its website, SEO, the automations behind its production workflow, and client work"
+figure: "4"
+figureLabel: "automation sets live, plus the website and SEO"
+order: 2
+category: Client
+period: "Aug 2025 – Now"
+role: "Technical lead"
+highlight: "Website, SEO and 4 automation sets live"
+summary: "Everything technical at TetrahouseTV, a Sydney film and creative production studio: the website and its SEO, a service that runs the studio's production workflow across six tools, and technical work for the studio's clients."
+stack: [Next.js, React, Tailwind CSS, Vercel, Python, Flask, Google Cloud Run, Supabase, Twilio WhatsApp, Frame.io API, Monday.com API, Google Sheets API, Canva API]
+links:
+  - { label: "Live site", href: "https://www.tetrahouse.tv" }
+---
+
+## The studio
+
+TetrahouseTV makes commercials, documentaries, music videos and social content. As technical lead I own the studio's website, its search presence, the internal tools behind its production work, and technical work for its clients, such as web hosting for Cinnabon.
+
+## The website
+
+The site has to show off video work without loading slowly, and help the studio get found by local clients.
+
+<Placeholder label="tetrahouse.tv homepage" ratio="16/10" />
+
+- **A video-first portfolio.** Full-screen video showcases and a page per project, with images and video served from Google Cloud Storage and kept light with lazy loading and resized image versions.
+- **Easy updates.** Projects, services and clients live in one data file, so adding a project doesn't touch page code.
+- **SEO.** A sitemap, robots rules and per-page metadata, plus an SEO strategy guide for the studio covering Google Business Profile, service pages and ads.
+- **Staff tools.** A sign-in-protected page where staff prepare talent release forms and send them over WhatsApp. Talent confirm their identity with a one-time code before signing.
+- **Checks before release.** Unit tests for the release and admin logic, and browser checks that run against the live site. Every push gets a login-protected preview.
+
+## The automations
+
+A production studio's work is lots of handoffs: briefs uploaded, edits reviewed, revisions requested, reports due, shoot days planned. These were spread across Frame.io, Monday.com, Google Sheets and Canva, and kept moving by people sending reminders by hand.
+
+I built one Flask service on Google Cloud Run to run them. Webhooks from Monday.com and Frame.io, plus scheduled jobs, trigger each step, and the team gets messages on WhatsApp, where they already work. Supabase records what has already been sent, so nobody is notified twice.
+
+Four automation sets are live:
+
+- **Reels deliverables.** Tracks each reel from work-in-progress to approval and sends reminders as deadlines approach.
+- **Monthly social media report** (live Aug 2026). Reminds the team when the report is due and follows it through review.
+- **Creative brief and revision requests** (live Oct 2026). Notices when a brief or revision lands in Frame.io and tells the right people.
+- **Call sheets** (live Nov 2026). Reads the master call sheet and prop list, sends deadline reminders, builds a shopping link for each prop, and exports, shares and builds the shoot-day rundown.
+
+<Placeholder label="a WhatsApp reminder from the service" ratio="4/3" />
+
+## Keeping it reliable
+
+- Each automation set has a written spec of what actually runs, and tests fail when the docs and code drift apart.
+- Tokens for Frame.io and Canva refresh on their own, and monthly folders are created ahead of time.
+- Deployment, environment variables and scheduled jobs are documented, so the studio isn't dependent on me remembering them.

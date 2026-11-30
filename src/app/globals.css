@@ -103,6 +103,16 @@ body {
   opacity: 0;
   transform: translateY(8px);
   transition: none;
+  pointer-events: none; /* hidden links (the nav) can't be clicked and jump the page mid-intro */
+}
+/* No scrolling while the headline types and the page fades in (HeroHeadline.tsx removes this).
+   The gutter stays reserved, so the page doesn't shift sideways when the scrollbar returns. */
+html {
+  scrollbar-gutter: stable;
+}
+html.intro-lock,
+html.intro-lock body {
+  overflow: hidden;
 }
 .intro-pending [data-hero-headline]:not([data-typing]) .typed {
   visibility: hidden;

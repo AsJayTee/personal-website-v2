@@ -35,7 +35,7 @@ export type Role = {
 export const experience: Role[] = [
   {
     period: "Jan 2027 – Jun 2027",
-    title: "Incoming AI Research Engineer Intern",
+    title: "Incoming AI Research Engineer",
     company: "Razer",
     logo: "/images/logos/razer-mark.png",
     color: "#44d62c",
@@ -43,7 +43,7 @@ export const experience: Role[] = [
   },
   {
     period: "May 2026 – Aug 2026",
-    title: "AI Engineer Intern",
+    title: "AI Engineer",
     company: "InterSystems",
     logo: "/images/logos/intersystems.png",
     color: "#12a39a",
@@ -56,11 +56,11 @@ export const experience: Role[] = [
     logo: "/images/logos/tetrahouse.png",
     color: "#8a8a8f",
     fill: true,
-    line: "I own the studio's website, SEO and internal automations, and technical work for its clients, including web hosting for Cinnabon.",
+    line: "I own the studio's website and internal automations, and technical work for its clients, such as web hosting.",
   },
   {
     period: "Jan 2025 – May 2025",
-    title: "Data Engineer Intern",
+    title: "Data Engineer",
     company: "Advanced Medical and Dental Group",
     logo: "/images/logos/advanced-dental.png",
     color: "#2dc300",
@@ -68,7 +68,7 @@ export const experience: Role[] = [
   },
   {
     period: "May 2024 – Aug 2024",
-    title: "AI Engineer Intern",
+    title: "AI Engineer",
     company: "CelcomDigi",
     logo: "/images/logos/celcomdigi.png",
     color: "#0071dc",

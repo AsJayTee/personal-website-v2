@@ -16,6 +16,13 @@ export type ProjectMeta = {
   tagline: string;
   figure: string;
   figureLabel: string;
+  /**
+   * Optional card image, e.g. "/images/projects/foursight.jpg" (file in public/images/projects/).
+   * Shown at 16:10 under the card's tag (an image of another shape is cropped to fill, centred), and
+   * used as its link preview when shared. 1600×1000 or larger works best. Without one, the card is
+   * text only.
+   */
+  thumbnail?: string;
   order: number;
   category: Category;
   period: string;

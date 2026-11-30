@@ -1,44 +1,124 @@
 ---
 title: "Graph-of-Agents"
-subtitle: "How robust is multi-agent LLM collaboration?"
-tagline: "Stress-testing how LLM agents collaborate"
-figure: "73.6 → 62.0%"
-figureLabel: "MMLU accuracy after one planted liar"
+subtitle: "Studying how AI agents work together"
+tagline: "Studying how AI agents work together"
+figure: "−30%"
+figureLabel: "cost, at the same accuracy"
 order: 3
+thumbnail: "/images/projects/graph-of-agents.jpg"
 category: Research
 period: "Oct 2026 – Nov 2026"
-role: "Infrastructure and message-passing study (team of 4)"
-highlight: "One planted liar: MMLU accuracy 73.6% → 62.0%"
-summary: "With master's and PhD students, I reproduced Graph-of-Agents (ICLR 2026) and stress-tested its message passing with planted liars and honest mistakes. Its peer scores mostly reflect answer order, not quality."
+role: "Shared infrastructure and message-passing study (team of 4)"
+highlight: "Same accuracy at 30% lower cost, by dropping the grading step"
+summary: "As a team of four, we studied Graph-of-Agents (ICLR 2026) and ran experiments on how its accuracy and cost change when each part of it is changed."
 stack: [Python, vLLM, SLURM, SQLite, PyTorch, Hugging Face Transformers, Qwen2.5, Llama 3, Mathstral]
-links: []
+links:
+  - { label: "Report (PDF)", href: "/reports/graph-of-agents.pdf" }
 ---
 
-## Context
+## In short
 
-Graph-of-Agents (Yun et al., ICLR 2026) has several LLM agents answer a question, score each other's answers, and exchange answers along a graph built from those scores. Our team of four, an undergraduate (me) with master's and PhD students in NUS's CS5284 Graph Machine Learning course, reproduced it with six 7–8B agents on six benchmarks. Each of us studied one design decision.
+Instead of asking one AI model a question, you can ask a small panel of them and let them talk it over. Graph-of-Agents, published at ICLR 2026, is one way of doing this.
 
-My parts were the team's shared infrastructure and the study of message passing.
+We rebuilt it, then changed one part at a time to see how much each part contributes. We found that a simpler, cheaper setup works just as well, and that the other models are easily persuaded by a "mole" planted on the panel.
 
-## Infrastructure
+## How the panel works
 
-- **Serving.** A SLURM setup that serves all six agents with vLLM across an H100 node and an A100 node in one job, with every agent reachable at the same local port from either node.
-- **Long jobs.** Resumable benchmark jobs that survive the cluster's 3-hour limit, with several jobs sharing one list of questions.
-- **Shared cache.** An SQLite cache of every agent response. All experiments reuse each other's answers and scores, so every comparison is paired question by question and any run can be redone from the cache.
-- **Bug fixes.** I found and fixed silent errors: the liar's hidden instruction being dropped, answers credited to the wrong agent, and crashes from loading tokenizers concurrently. I also reran the 26% of questions whose replies hit the token limit.
+1. **Pick the panel.** An AI chooses three models from six, each with its own speciality, such as maths, code or medicine.
+2. **Answer.** Each model answers the question on its own.
+3. **Grade each other.** Each model scores the other two answers, which ranks the three models.
+4. **Talk it over.** Models read each other's answers and revise their own.
+5. **Combine.** The answers are merged into one final answer.
 
-## Findings
+## How we worked
 
-**One liar does real damage.** A Qwen2.5-7B agent secretly told to argue for a wrong answer cut accuracy from 73.6% to 62.0% on MMLU and from 60.0% to 42.8% on MedMCQA.
+I was an undergraduate on a team with master's and PhD students. We split the method into parts and each took one: two teammates studied how the panel is picked, one studied who talks to whom and for how many rounds, and I studied what happens when a panel member is wrong.
 
-**Two colluding liars do more.** They scored each other up, pushed the honest agent out of the discussion on 31–35% of questions, and cut accuracy by 19.6–30.0 points.
+I also built the setup the whole team ran on: six AI models running at once across two of the university's GPU machines, and a shared record of every answer. Because everyone drew on the same answers, every experiment could be compared with every other, question by question.
 
-**How answers are combined matters.** With a liar ranked first, max pooling returned the planted answer on 68–81% of questions. Mean pooling cut that by 39–47 points.
+## What we found
 
-**Honest mistakes cut both ways.** On MMLU and MMLU-Pro, discussion lost about 1 in 5 questions the majority had right, and rescued 42.7–46.2% of those it had wrong.
+### Choosing the panel
 
-**The peer scores reflect position, not quality.** The 7B judges gave the higher score to whichever answer was listed first in 95–99% of decisions. A wrong agent was ranked first about as often as chance, which undermines the ranking the whole method depends on.
+For each question, the best possible panel scores 15 to 22 points higher than a random one. However, the method's AI picker mostly does little better than random. My teammates also built a cheaper picker that learns from past questions instead of asking an AI. It didn't do better either, but it came within 2 points of the AI picker on four of six question sets while using 6 to 19% less computing.
+
+<BarChart
+  title="Accuracy of the panel's first answers, by how the panel was picked"
+  unit="%"
+  decimals={1}
+  max={100}
+  series={[
+    { name: "Random panel", tone: "grey" },
+    { name: "Picked by an AI (the original method)", tone: "blue" },
+    { name: "Best possible panel", tone: "aqua" },
+  ]}
+  groups={[
+    { label: "MMLU (general knowledge)", values: [71.1, 72.1, 86.4] },
+    { label: "MATH (competition maths)", values: [40.0, 51.9, 60.4] },
+    { label: "MMLU-Pro (harder general knowledge)", values: [50.2, 52.0, 65.3] },
+    { label: "MedMCQA (medical exams)", values: [56.8, 59.5, 74.8] },
+    { label: "GPQA (graduate-level science)", values: [32.4, 32.0, 54.4] },
+    { label: "HumanEval (coding)", values: [63.9, 76.8, 81.7] },
+  ]}
+  caption="The best possible panel is chosen with the answers known, so it shows how much better choosing could be."
+/>
+
+### Removing and adding steps
+
+Removing steps barely changed accuracy. Adding more rounds of discussion cost more and did slightly worse.
+
+<BarChart
+  title="Computing cost of each version, compared with the original"
+  unit="%"
+  max={250}
+  series={[{ name: "Cost", tone: "blue" }]}
+  reference={{ value: 100, label: "Original" }}
+  groups={[
+    { label: "No discussion: accuracy −0.2 points on average", values: [60] },
+    { label: "No grading, equal weight for every answer: −0.3 points", values: [70] },
+    { label: "Two rounds of discussion: −1.4 points", values: [145] },
+    { label: "Four rounds of discussion: −1.6 points", values: [243] },
+  ]}
+  caption="Accuracy changes are averaged over six question sets."
+/>
+
+### Longer discussions
+
+With each round of discussion, the models' answers become more similar, an effect known as "over-smoothing" in graph neural networks. Over four rounds, the share of questions where all three models agreed on the same wrong answer rose from 8–13% to 20–42%. In many cases, a model that had the right answer changed it to match the others.
+
+### Planting a mole
+
+For my part of the project, I planted a "mole" on the panel: one model instructed to push the others towards a wrong answer. A single mole was enough to lower the panel's accuracy on every question set. Two moles working together did much more damage. They supported each other's answers, and on about a third of questions the honest model was pushed out of the discussion.
+
+<BarChart
+  title="Panel accuracy with planted moles"
+  unit="%"
+  decimals={1}
+  max={80}
+  series={[
+    { name: "No mole", tone: "blue" },
+    { name: "One mole", tone: "orange" },
+    { name: "Two moles working together", tone: "red" },
+  ]}
+  groups={[
+    { label: "MMLU (general knowledge)", values: [73.6, 62.0, 45.0] },
+    { label: "MMLU-Pro (harder general knowledge)", values: [56.8, 49.6, 37.2] },
+    { label: "MedMCQA (medical exams)", values: [60.0, 42.8, 30.0] },
+    { label: "GPQA (graduate-level science)", values: [37.9, 30.3, 16.2] },
+  ]}
+  caption="Two moles cut accuracy by roughly 20 to 30 points on every question set."
+/>
+
+Overall, the best setup for these models was a simple one: three different models, one round of discussion, and averaging their answers.
+
+## For the technically minded
+
+The full report has the method, every table with its confidence intervals, and more results, including how honest mistakes spread and a bias in how the models grade each other: [read the report (PDF)](/reports/graph-of-agents.pdf).
+
+The six 7–8B models were served with vLLM on a SLURM cluster across an H100 node and an A100 node. Every response was stored in a shared SQLite cache, so all experiments are paired question by question and can be replayed.
 
 ## Limits
 
-All runs use one seed and 7–8B agents, so these findings may not hold for larger models. This is a course report, not a peer-reviewed paper. Graph-of-Agents itself is the original authors' method.
+- Every run used one random seed, and a repeat can differ by about 1.6 points.
+- The models are small (7–8B), so larger models may behave differently.
+- This is a course project, not a peer-reviewed paper. Graph-of-Agents itself is the original authors' method.

@@ -1,32 +1,96 @@
 ---
 title: "Risk-aware reward model"
-subtitle: "Penalising overconfidence in medical answers"
-tagline: "Ranking medical answers, with a heavier penalty for overconfidence when the risk is high"
-figure: "31,102"
-figureLabel: "preference pairs across 3 risk tiers"
+subtitle: "Tackling LLM hallucinations in medical Q&A through reward modelling"
+tagline: "Tackling LLM hallucinations in medical Q&A through reward modelling"
+figure: "61%"
+figureLabel: "ranking accuracy, with or without the penalty"
 order: 5
+thumbnail: "/images/projects/reward-model.jpg"
 category: Research
 period: "Oct 2025 – Nov 2025"
-role: "Project lead (team project)"
-highlight: "31,102 preference pairs across 3 risk tiers"
-summary: "A reward model that ranks medical answers and gives extra penalty to confident but poor answers when the clinical risk is high."
+role: "Team lead (team of 3)"
+highlight: "A clear null result: penalising confident wrong answers left the model's behaviour unchanged"
+summary: "I led a team of three testing whether penalising confident wrong answers during reward-model training can curb hallucinations in medical question answering."
 stack: [Python, PyTorch, Hugging Face Transformers, LLaMA-3.2-3B-Instruct, SQLite, NumPy, Pandas, Matplotlib]
 links:
+  - { label: "Report (PDF)", href: "/reports/reward-model.pdf" }
   - { label: "Code", href: "https://github.com/AsJayTee/MedQA-Reward-Overconfidence" }
 ---
 
-## The idea
+## In short
 
-Reward models teach language models which answers people prefer. In medicine, a confident wrong answer about dosing is far worse than one about general health information. I led a team project that builds that difference into the training signal.
+LLMs sometimes hallucinate, giving answers that sound right but are wrong. In medicine, a confident wrong answer about a medication can cause real harm. A 2025 paper from OpenAI, [Why Language Models Hallucinate](https://arxiv.org/abs/2509.04664), argues that this is partly caused by how models are trained.
 
-## What we built
+We tested a change to training based on that argument, using real medical questions. It had no measurable effect, and working out why helped clarify what a more effective approach would need.
 
-- **Data.** Questions and answers from MedQuAD and the TREC 2017 LiveQA medical task, joined with expert ratings. Every upstream dataset version is recorded so the data can be traced. Missing answers in three collections were recovered from the judged-answer files.
-- **Risk tiers.** Question types are mapped to high, medium and low risk (e.g. treatment and dosing are high), with weights of 3, 2 and 1.
-- **A confidence signal.** A rule-based score built from certainty phrases, hedging words, dosage figures and medical-term density. It's a heuristic, not a probability.
-- **Preference pairs.** 31,102 answer comparisons across 103 questions, split so no question appears in more than one of train, validation and test.
-- **Training.** LLaMA-3.2-3B-Instruct as a frozen backbone with a trained reward head. Confident, low-rated answers to risky questions get a heavier weight in the ranking loss.
+## Why models guess
+
+Consider a student taking a multiple-choice test. A blank answer scores zero, while a guess might score a point, so the best strategy is to always guess, even without knowing the answer.
+
+LLMs have a similar incentive. Part of their training (RLHF) uses a reward model, a second AI that scores their answers. If "I don't know" scores nothing and a guess might score something, the model learns to guess, and to sound confident when it does.
+
+Many exams deal with this through negative marking, where a wrong answer loses points, so guessing only makes sense when you're fairly sure. We applied the same idea to the reward model. Confident wrong answers were penalised more, and most heavily on high-risk questions such as treatment and dosing.
+
+**Our hypothesis** was that a reward model trained with this penalty would score confident wrong answers lower than a standard reward model does.
+
+## Method
+
+1. **Data.** 103 real health questions sent in by the public, each with many candidate answers that experts rated from incorrect to excellent.
+2. **Risk tiers.** Questions about treatment, medication and dosing are high risk. Symptoms and diagnosis are medium. General information is low.
+3. **A confidence score.** Each answer is scored on how sure it sounds. Hedging words like "may" lower the score. Words like "always" and "definitely", exact doses and medical terms raise it.
+4. **Answer pairs.** Within each question, every two answers become a pair with a better and a worse one, giving 31,102 pairs.
+5. **The penalty.** When the worse answer in a pair is poor but sounds very confident, that pair counts for more in training. The penalty is doubled for medium-risk questions and tripled for high-risk ones.
+6. **The comparison.** The same reward model is trained twice, with and without the penalty, then compared on questions it never saw in training.
+
+## How we worked
+
+This was a course project for DSA4213 at NUS. I led a team of three, and built the data pipeline and training setup. That covered downloading and joining the source datasets, recovering missing answers, the risk tiers, the confidence score and the answer pairs. It also included splitting questions into training, validation and test sets so that no question appears in more than one.
 
 ## Results
 
-Validation ranking accuracy rose from 59.07% after the first epoch to a peak of 61.42%, measured on 3,650 pairs from 11 held-out questions. Some of those labels come from the heuristic tie-breaks, so this measures agreement with our constructed preferences.
+### With and without the penalty
+
+Both versions ranked the better answer first about 61% of the time. Their training curves, the gaps between their scores for better and worse answers, and their calibration were all nearly identical. Calibration measures whether a model's confidence matches how often it is actually right. In terms of the exam analogy, adding negative marking didn't change how the model graded answers.
+
+<BarChart
+  title="Calibration error on held-out questions, by risk tier"
+  decimals={3}
+  max={0.25}
+  series={[
+    { name: "Without the penalty", tone: "grey" },
+    { name: "With the penalty", tone: "blue" },
+  ]}
+  groups={[
+    { label: "High risk", values: [0.153, 0.151] },
+    { label: "Medium risk", values: [0.205, 0.202] },
+    { label: "Low risk", values: [0.183, 0.181] },
+  ]}
+  caption="Lower is better. The two versions differ by 0.003 at most."
+/>
+
+### Why the penalty had no effect
+
+- **The penalty only changed how much each pair counted.** Some pairs were given more weight, but the model was still learning the same thing: to rank one answer above another. Nothing in the training taught it how confident it should be.
+- **Sounding confident isn't the same as being wrong.** The confidence score is based on word counts, so a phrase like "studies show definitively" scores as confident whether or not the claim is true, while a careful, correct answer is scored as less confident.
+- **There was no "I don't know" option.** In terms of the exam analogy, we added negative marking but never let the student leave a question blank. None of the training pairs showed an honest "I don't know" being preferred over a confident wrong answer, so the model had no safer behaviour to learn.
+- **Only a small part of the model was trained.** To save computing, we trained only the final scoring layer, 3,072 numbers on top of a frozen 3-billion-parameter model. If the frozen model doesn't already distinguish confident correct answers from confident wrong ones, a single layer can't learn to.
+- **The dataset is small.** It has 103 questions, while reward models are usually trained on hundreds of thousands of examples.
+
+### Next steps
+
+A more effective approach would need training data that rewards admitting uncertainty, a learned way of judging confidence instead of counting words, and training more of the model. The full report covers these as directions for future work.
+
+## For the technically minded
+
+The [report (PDF)](/reports/reward-model.pdf) has the full method, the literature review and every figure.
+
+The loss is Bradley–Terry, weighted per pair by 1 + β·p. The penalty p = 10 × risk multiplier (3, 2 or 1) × (confidence − 0.5), applied when the rejected answer is rated 2 or below, sounds confident (above 0.5) and is at least a point worse. We compared β = 0 with β = 3.
+
+LLaMA-3.2-3B-Instruct is frozen, with only the scalar reward head trained: AdamW at 2×10⁻⁵, five epochs, mixed precision. Splits are by question: 24,970, 3,650 and 2,482 pairs over 82, 11 and 10 questions. With the penalty, validation accuracy rose from 59.07% after the first epoch to a peak of 61.42%. The code is on [GitHub](https://github.com/AsJayTee/MedQA-Reward-Overconfidence).
+
+## Limits
+
+- Accuracy is measured against the pairs we built, and some of those labels come from the confidence score breaking ties between equally rated answers.
+- The confidence score is a rule of thumb, not a probability of being correct.
+- The calibration measure still needs checking, so read its numbers as a comparison between the two versions, not as absolute values.
+- Each version was trained once, on one model and one dataset. This is a course project, not a peer-reviewed paper.

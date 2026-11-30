@@ -42,8 +42,13 @@ export const HORIZON: GradientASCIIProps = {
   introDuration: 1.5,
 };
 
-/** The typing cursor's fill: the horizon's brightest colour at the top, its deepest at the bottom. */
-export const horizonCaret = (() => {
-  const colors = HORIZON.colors ?? [];
-  return `linear-gradient(to bottom, ${colors[colors.length - 1]}, ${colors[0]})`;
-})();
+/**
+ * The colours in light mode. On the white page the order is flipped: the light blues sit low, next to
+ * the page, and the deep blue rises to the top. Replace with your own list to tune light mode separately.
+ */
+export const HORIZON_LIGHT_COLORS: string[] = ["#38bdf8", "#a5d8ff", "#132a9e", "#1e3fd8"];
+
+/** The typing cursor's fill: the far end of the gradient at the top, the near end at the bottom. */
+const caretFor = (colors: string[]) => `linear-gradient(to bottom, ${colors[colors.length - 1]}, ${colors[0]})`;
+export const horizonCaret = caretFor(HORIZON.colors ?? []);
+export const horizonCaretLight = caretFor(HORIZON_LIGHT_COLORS);

@@ -1,41 +1,94 @@
 ---
 title: "LoRA ensembles"
-subtitle: "Parameter-efficient fine-tuning for financial sentiment"
-tagline: "Parameter-efficient fine-tuning for financial sentiment"
+subtitle: "Cheaper fine-tuning, and whether several small models beat one"
+tagline: "Cheaper fine-tuning, and whether several small models beat one"
 figure: "−98.89%"
 figureLabel: "trainable parameters at the same accuracy"
 order: 6
+thumbnail: "/images/projects/lora-ensembles.jpg"
 category: Research
 period: "Sep 2025"
-role: "Solo project"
+role: "Solo project (DSA4213)"
 highlight: "98.89% fewer trainable parameters, same accuracy"
-summary: "A comparison of full fine-tuning, LoRA and a four-model LoRA ensemble for classifying financial news sentiment, covering accuracy, cost and where ensembling helps."
+summary: "I compared full fine-tuning of a language model with LoRA, a far cheaper method, and tested whether a team of four LoRA models beats one at labelling financial news as positive, negative or neutral."
 stack: [Python, PyTorch, DistilBERT, Hugging Face Transformers, PEFT, Scikit-Learn, Pandas]
 links:
   - { label: "Code", href: "https://github.com/AsJayTee/lora-ensemble-classification" }
 ---
 
-## The question
+## In short
 
-Fine-tuning a whole model is expensive. LoRA trains small adapter layers instead. How much accuracy does that give up, and can a few cheap LoRA models together beat one full model?
+Adapting a pre-trained language model to a new task usually means retraining all of its 67 million internal numbers. LoRA freezes those numbers and trains a small add-on instead, a bit like adding sticky notes to a textbook rather than rewriting it.
 
-## What I did
+I compared both on financial news, where the task is to label each sentence as positive, negative or neutral. LoRA trained about 1% as many numbers, used about half the memory, and was just as accurate. Combining four LoRA models into a team made little difference overall, but looking at where the models disagreed showed there was a lot of room for improvement.
 
-- **Data.** 5,842 financial sentences labelled negative, neutral or positive. Neutral is 53.58% of the data and negative only 14.72%, so I report macro-F1 alongside accuracy and use stratified splits.
-- **Baseline.** Full fine-tuning of DistilBERT: all 66,955,779 parameters.
-- **LoRA.** Rank-8 adapters on the attention layers, cutting trainable parameters to 740,355 (−98.89%) and peak GPU memory from 1.37 GB to 0.72 GB.
-- **Ensemble.** Four LoRA models with different seeds, combined four ways: majority vote, confidence-weighted vote, most-confident member, and averaged probabilities.
+## What I compared
+
+1. **Full fine-tuning.** Retrain all 66,955,779 numbers in DistilBERT, a compact language model. This is the baseline.
+2. **LoRA.** Freeze the model and train small add-ons inside it, plus the final labelling layer: 740,355 numbers in all.
+3. **A team of four LoRA models.** Each is trained from a different random starting point, and their answers are combined four ways: a majority vote, a vote weighted by confidence, taking the most confident member, and averaging.
+
+The data is 5,842 labelled financial sentences. Over half are neutral and only 15% negative, so I also report macro-F1. This score weighs all three labels equally, so a model can't do well by mostly answering "neutral".
 
 ## Results
 
-| Model | Accuracy | Macro-F1 |
-|---|---|---|
-| Full fine-tuning | 79.98% | 0.7401 |
-| Single LoRA | 80.41% | 0.6985 |
-| LoRA ensemble (best) | 80.50% | 0.7424 (majority vote) |
+### Full fine-tuning and LoRA
 
-LoRA matched full fine-tuning on accuracy at a fraction of the cost, though not on macro-F1. Ensembling added one correct prediction out of 1,169, but analysing where members disagree showed the headroom: picking the right member for each sentence would reach 90.59%.
+| | Full fine-tuning | LoRA |
+|---|---|---|
+| Numbers trained | 66,955,779 | 740,355 (−98.89%) |
+| Peak GPU memory | 1.37 GB | 0.72 GB |
+| Accuracy | 79.98% | 80.41% |
+| Macro-F1 | 0.7401 | 0.6985 |
+
+LoRA matched full fine-tuning on accuracy, but its macro-F1 was lower, which means it did worse on the less common labels. The team's majority vote raised macro-F1 to 0.7424, the highest of any method.
+
+### The team of four
+
+<BarChart
+  title="Accuracy on 1,169 held-out sentences"
+  unit="%"
+  decimals={2}
+  max={100}
+  series={[{ name: "Accuracy", tone: "blue" }]}
+  groups={[
+    { label: "Full fine-tuning", values: [79.98] },
+    { label: "LoRA", values: [80.41] },
+    { label: "Team of four, best way of combining", values: [80.50] },
+    { label: "Team of four, if the right member were picked every time", values: [90.59] },
+  ]}
+  caption="The last bar uses the correct answers to pick a member, so it isn't achievable as is. It shows how much better combining could be."
+/>
+
+The best way of combining the team got one more sentence right out of 1,169 than a single LoRA model. However, for 90.59% of sentences, at least one member had the right answer. The members agreed with each other too often to correct each other's mistakes: on average, any two of them gave the same answer 85% of the time.
+
+<BarChart
+  title="How the four models voted on each sentence"
+  max={900}
+  series={[{ name: "Sentences", tone: "grey" }]}
+  groups={[
+    { label: "All four agree", values: [867] },
+    { label: "Three against one", values: [189] },
+    { label: "Two against two", values: [106] },
+    { label: "No majority", values: [7] },
+  ]}
+  caption="Out of 1,169 sentences. Combining can only change the outcome on the 302 where the models disagree."
+/>
+
+Where the team did help, it was mostly on sentences that a single model found difficult. Compared with one member on its own, the majority vote fixed 53 mistakes and introduced 31. On the sentences it fixed, that member's average confidence was 58%, compared with 82% overall. One example is "Germanwings disaster will not affect image of budget air travel – easyJet", which is labelled neutral but was read as negative by a single model.
+
+### Conclusion
+
+For a task like this, LoRA is the better option, since it reaches the same accuracy with about 1% of the trainable numbers and half the memory. A team of four costs four times as much to run and gained one sentence. It would only be worth it with a better way of choosing which member to trust, for example by only using the team when a single model is unsure.
+
+## For the technically minded
+
+The base model is DistilBERT-base-uncased. LoRA uses rank 8, α = 16 and dropout 0.1 on the query and value projections of all six attention blocks. That is 147,456 adapter parameters plus 592,899 in the classification head. Full fine-tuning used a learning rate of 2×10⁻⁵ and LoRA 10⁻³, all in FP16 on a Tesla T4. The team members used seeds 123, 456, 789 and 2024 on the same stratified 80/20 split (4,673 / 1,169). The code is on [GitHub](https://github.com/AsJayTee/lora-ensemble-classification).
 
 ## Limits
 
-The evaluation split was also used to pick checkpoints, so there's no untouched test set, and differences this small aren't statistically tested.
+- The evaluation split was also used to pick checkpoints, so there's no untouched test set, and no differences were tested for significance.
+- Differences under a point are within random variation: the four team members alone ranged from 78.02% to 80.15% accuracy.
+- The 53 fixed and 31 introduced mistakes compare the vote with one team member, not with the separately trained LoRA model.
+- Averaging is reconstructed from each member's top-label confidence only, not its full probabilities.
+- This was a course assignment for DSA4213.

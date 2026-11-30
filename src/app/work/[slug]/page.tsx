@@ -20,7 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: project.title,
     description: project.summary,
-    openGraph: { title: project.title, description: project.summary, type: "article" },
+    openGraph: {
+      title: project.title,
+      description: project.summary,
+      type: "article",
+      // The card thumbnail doubles as the link preview image.
+      ...(project.thumbnail && { images: [project.thumbnail] }),
+    },
   };
 }
 

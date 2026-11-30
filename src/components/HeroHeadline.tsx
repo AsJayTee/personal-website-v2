@@ -34,11 +34,14 @@ function delayBefore(text: string, i: number) {
 export default function HeroHeadline({
   text,
   caret,
+  caretLight,
   className = "",
 }: {
   text: string;
   /** CSS background for the typing cursor (defaults to the accent green). */
   caret?: string;
+  /** The same in light mode (defaults to `caret`). */
+  caretLight?: string;
   className?: string;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -127,7 +130,9 @@ export default function HeroHeadline({
       data-hero-headline=""
       aria-label={text.replace(/\n/g, " ")}
       className={className}
-      style={caret ? ({ "--caret": caret } as CSSProperties) : undefined}
+      style={
+        caret ? ({ "--caret": caret, "--caret-light": caretLight ?? caret } as CSSProperties) : undefined
+      }
     >
       <span aria-hidden="true" className="whitespace-pre-line">
         <span ref={typedRef} className="typed">

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
 import { TransitionLink } from "@/components/PageTransition";
 import { ArrowRight } from "@/components/icons";
@@ -39,6 +40,26 @@ function placement(i: number, scroll: number, step: number, count: number) {
 function transformFor(i: number, scroll: number, step: number, count: number, cardW: number) {
   const { x, y, angle } = placement(i, scroll, step, count);
   return `translate3d(${x - cardW / 2}px, ${y}px, 0) rotate(${angle}deg)`;
+}
+
+function Tag({ category, tone, className = "" }: { category: string; tone: string; className?: string }) {
+  return (
+    <span
+      className={`inline-flex h-7 w-fit items-center gap-2 rounded-full border border-line-strong px-3 text-xs font-medium ${className}`}
+    >
+      <span className="size-2 rounded-full" style={{ background: tone }} />
+      {category}
+    </span>
+  );
+}
+
+function ViewProject({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2 text-sm font-medium ${className}`}>
+      View project
+      <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+    </span>
+  );
 }
 
 /**
@@ -212,7 +233,7 @@ export default function CircularGallery({ projects }: { projects: ProjectCard[] 
             e.stopPropagation();
           }
         }}
-        className="gallery-mask relative h-[470px] cursor-grab touch-pan-y select-none overflow-hidden data-[dragging]:cursor-grabbing sm:h-[580px]"
+        className="gallery-mask relative h-[500px] cursor-grab touch-pan-y select-none overflow-hidden data-[dragging]:cursor-grabbing sm:h-[600px]"
       >
         <ul className="absolute inset-x-0 top-6">
           {items.map((p, i) => {
@@ -233,20 +254,41 @@ export default function CircularGallery({ projects }: { projects: ProjectCard[] 
                   tabIndex={copy ? -1 : undefined}
                   draggable={false}
                   onFocus={() => centre(i)}
-                  className="group flex h-[380px] flex-col rounded-[20px] border border-line-strong bg-white p-7 transition-[border-color] duration-150 hover:border-fg/40 sm:h-[440px] sm:p-8 dark:bg-black"
+                  // The cursor is the gallery's grab hand, not a link pointer, so it's clear the cards drag.
+                  className="group flex h-[420px] cursor-[inherit] flex-col rounded-[20px] border border-line-strong bg-white p-5 transition-[border-color] duration-150 hover:border-fg/40 sm:h-[480px] sm:p-6 dark:bg-black"
                 >
-                  <span className="inline-flex h-7 w-fit items-center gap-2 rounded-full border border-line-strong px-3 text-xs font-medium">
-                    <span className="size-2 rounded-full" style={{ background: tone }} />
-                    {p.category}
-                  </span>
-                  <div className="mt-auto">
-                    <h3 className="text-[28px] font-medium leading-[1.1] tracking-[-0.02em] sm:text-[32px]">{p.title}</h3>
-                    <p className="mt-3 line-clamp-3 text-base leading-relaxed text-muted">{p.tagline}</p>
-                    <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium">
-                      View project
-                      <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
+                  <Tag category={p.category} tone={tone} />
+                  {/* With a thumbnail (thumbnail: in the project's .mdx), the image sits under the tag as an
+                      inset rounded panel and the text follows straight after it. Without one, the text sits
+                      at the bottom of the card. */}
+                  {p.thumbnail ? (
+                    <>
+                      {/* Framed in the text colour: a black line in light mode, a slightly heavier white one in dark. */}
+                      <div className="relative mt-4 aspect-[16/10] shrink-0 overflow-hidden rounded-xl border border-black dark:border-[1.5px] dark:border-white">
+                        <Image
+                          src={p.thumbnail}
+                          alt=""
+                          fill
+                          sizes="(min-width: 640px) 330px, 260px"
+                          draggable={false}
+                          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        />
+                      </div>
+                      <h3 className="mt-5 text-[26px] font-medium leading-[1.1] tracking-[-0.02em] sm:text-[28px]">
+                        {p.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-2 text-base leading-relaxed text-muted">{p.tagline}</p>
+                      <ViewProject className="mt-auto pt-4" />
+                    </>
+                  ) : (
+                    <div className="mt-auto">
+                      <h3 className="text-[26px] font-medium leading-[1.1] tracking-[-0.02em] sm:text-[28px]">
+                        {p.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-3 text-base leading-relaxed text-muted">{p.tagline}</p>
+                      <ViewProject className="mt-6" />
+                    </div>
+                  )}
                 </TransitionLink>
               </li>
             );

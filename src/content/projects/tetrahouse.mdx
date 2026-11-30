@@ -1,53 +1,70 @@
 ---
 title: "TetrahouseTV"
-subtitle: "Website, SEO and automations for a Sydney film studio"
-tagline: "Technical lead for a Sydney film studio: its website, SEO, the automations behind its production workflow, and client work"
-figure: "4"
-figureLabel: "automation sets live, plus the website and SEO"
+subtitle: "Website and workflow automation for a Sydney film studio"
+tagline: "Tech lead for a Sydney film studio: its website, and the automations that keep its production work moving"
+figure: "~$300"
+figureLabel: "a week saved in staff time (estimated)"
 order: 2
+thumbnail: "/images/projects/tetrahouse.jpg"
 category: Client
 period: "Aug 2025 – Now"
-role: "Technical lead"
-highlight: "Website, SEO and 4 automation sets live"
-summary: "Everything technical at TetrahouseTV, a Sydney film and creative production studio: the website and its SEO, a service that runs the studio's production workflow across six tools, and technical work for the studio's clients."
+role: "Tech lead"
+highlight: "~100 notifications per month + estimated $300 a week saved"
+summary: "Everything technical at TetrahouseTV, a Sydney film and creative studio: its website, the automations that keep its production work moving, and technical work for its clients."
 stack: [Next.js, React, Tailwind CSS, Vercel, Python, Flask, Google Cloud Run, Supabase, Twilio WhatsApp, Frame.io API, Monday.com API, Google Sheets API, Canva API]
 links:
   - { label: "Live site", href: "https://www.tetrahouse.tv" }
 ---
 
-## The studio
+## In short
 
-TetrahouseTV makes commercials, documentaries, music videos and social content. As technical lead I own the studio's website, its search presence, the internal tools behind its production work, and technical work for its clients, such as web hosting for Cinnabon.
+TetrahouseTV is a film and creative studio in Sydney that makes commercials, documentaries, music videos and social content. As its tech lead, I look after everything technical: the website, the tools that keep the team's work moving, and technical work for the studio's clients, such as web hosting.
 
-## The website
+The automations now send about 100 notifications a month, keep the team's project boards up to date and put together shoot-day plans, work that used to be done by hand. We estimate this saves the studio around $300 a week.
 
-The site has to show off video work without loading slowly, and help the studio get found by local clients.
+## The problem
 
-<Placeholder label="tetrahouse.tv homepage" ratio="16/10" />
-
-- **A video-first portfolio.** Full-screen video showcases and a page per project, with images and video served from Google Cloud Storage and kept light with lazy loading and resized image versions.
-- **Easy updates.** Projects, services and clients live in one data file, so adding a project doesn't touch page code.
-- **SEO.** A sitemap, robots rules and per-page metadata, plus an SEO strategy guide for the studio covering Google Business Profile, service pages and ads.
-- **Staff tools.** A sign-in-protected page where staff prepare talent release forms and send them over WhatsApp. Talent confirm their identity with a one-time code before signing.
-- **Checks before release.** Unit tests for the release and admin logic, and browser checks that run against the live site. Every push gets a login-protected preview.
+Making a video involves lots of handoffs. A brief comes in, an edit goes out for review, the client asks for changes, a report is due, a shoot day needs planning. The studio tracked all of this across four apps (Frame.io, Monday.com, Google Sheets and Canva), and someone had to keep checking them and chasing people by hand.
 
 ## The automations
 
-A production studio's work is lots of handoffs: briefs uploaded, edits reviewed, revisions requested, reports due, shoot days planned. These were spread across Frame.io, Monday.com, Google Sheets and Canva, and kept moving by people sending reminders by hand.
+I built a service that watches those apps and notifies the right person on WhatsApp, where the team already talks, as soon as something needs them. It also keeps the team's project boards up to date on its own. It remembers what it has sent, so nobody gets the same reminder twice.
 
-I built one Flask service on Google Cloud Run to run them. Webhooks from Monday.com and Frame.io, plus scheduled jobs, trigger each step, and the team gets messages on WhatsApp, where they already work. Supabase records what has already been sent, so nobody is notified twice.
+Four sets of automations are live:
 
-Four automation sets are live:
+- **Reels.** Follows each short video from first draft to approval, with reminders as deadlines get close.
+- **Monthly social media report.** Reminds the team when the report is due and follows it through review.
+- **Briefs and change requests.** Tells the right people as soon as a new brief or a client's change request comes in.
+- **Shoot days.** Reads the shoot plan and prop list, sends reminders, makes a shopping link for each prop, and puts together the day's running order.
 
-- **Reels deliverables.** Tracks each reel from work-in-progress to approval and sends reminders as deadlines approach.
-- **Monthly social media report** (live Aug 2026). Reminds the team when the report is due and follows it through review.
-- **Creative brief and revision requests** (live Oct 2026). Notices when a brief or revision lands in Frame.io and tells the right people.
-- **Call sheets** (live Nov 2026). Reads the master call sheet and prop list, sends deadline reminders, builds a shopping link for each prop, and exports, shares and builds the shoot-day rundown.
+## The website
 
-<Placeholder label="a WhatsApp reminder from the service" ratio="4/3" />
+The studio's website shows its video work and is built to load quickly.
 
-## Keeping it reliable
+<Figure
+  src="/images/projects/tetrahouse.jpg"
+  alt="The TetrahouseTV homepage, with a full-width video showcase of the studio's work."
+  width={1600}
+  height={999}
+  caption="The tetrahouse.tv homepage."
+/>
 
-- Each automation set has a written spec of what actually runs, and tests fail when the docs and code drift apart.
-- Tokens for Frame.io and Canva refresh on their own, and monthly folders are created ahead of time.
-- Deployment, environment variables and scheduled jobs are documented, so the studio isn't dependent on me remembering them.
+- **Easy to update.** Projects, services and clients all live in one file, so adding a new project is a small edit.
+- **Tools for staff.** A staff-only page for sending talent release forms over WhatsApp. The person confirms who they are with a one-time code before signing.
+
+## Results
+
+- **About 100 notifications a month** are now sent automatically, instead of by hand.
+- **Around $300 a week saved** across all the automated work, from notifications to board updates and shoot-day plans. This is estimated from the hours saved, at market hourly rates.
+
+## Documentation
+
+Everything is documented, from how it's deployed to what each automation does, so the studio can maintain it without relying on me.
+
+## For the technically minded
+
+The website is built with Next.js and hosted on Vercel, with its video and images served from Google Cloud Storage. Every change gets a login-protected preview, and tests run against the live site.
+
+The automations run as a single Python (Flask) service on Google Cloud Run. Webhooks from Monday.com and Frame.io, plus scheduled jobs, trigger each step, messages go out through Twilio's WhatsApp API, and Supabase records what has been sent. Each automation has a written spec, and tests fail if the docs and the code drift apart.
+
+The code is private, but the site is live at [tetrahouse.tv](https://www.tetrahouse.tv).

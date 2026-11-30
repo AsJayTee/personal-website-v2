@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import GradientASCII from "@/components/GradientASCII";
-import { HORIZON } from "@/content/horizon";
+import { HORIZON, HORIZON_LIGHT_COLORS } from "@/content/horizon";
 
 const html = () => document.documentElement;
 
@@ -47,7 +47,16 @@ export default function HeroBackdrop() {
       // Raised by the header height so the top edge of the glow sits behind the navbar.
       className="hero-backdrop pointer-events-none absolute inset-x-0 -top-16 bottom-0"
     >
-      {font && <GradientASCII {...HORIZON} fontFamily={font} lightMode={light} intro play={!typing} />}
+      {font && (
+        <GradientASCII
+          {...HORIZON}
+          colors={light ? HORIZON_LIGHT_COLORS : HORIZON.colors}
+          fontFamily={font}
+          lightMode={light}
+          intro
+          play={!typing}
+        />
+      )}
     </div>
   );
 }

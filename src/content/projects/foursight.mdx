@@ -1,60 +1,80 @@
 ---
 title: "Foursight"
-subtitle: "Graph learning for m6A detection from nanopore RNA sequencing"
-tagline: "Graph learning for detecting RNA modifications from nanopore data"
+subtitle: "Finding chemical marks on RNA with graph learning"
+tagline: "Finding chemical marks on RNA with graph learning"
 figure: "1st"
 figureLabel: "place in the DSA4262 competition"
 order: 1
+thumbnail: "/images/projects/foursight.jpg"
 category: Research
 period: "Sep 2026 – Nov 2026"
 role: "Team lead (team of 4)"
 highlight: "1st place, DSA4262 cohort-wide competition"
-summary: "A graph neural network ensemble that finds m6A RNA modifications by letting neighbouring sites on a transcript share evidence. It took 1st place in the DSA4262 competition."
+summary: "A model that predicts where a common chemical mark, m6A, sits on RNA, by letting nearby spots share evidence. It placed 1st in the DSA4262 competition."
 stack: [Python, PyTorch, NumPy, Pandas, Scikit-Learn, LightGBM, AWS, Weights & Biases, React, Vite]
 links:
   - { label: "Code", href: "https://github.com/AsJayTee/DSA4262-Foursight" }
   - { label: "Results platform", href: "https://asjaytee.github.io/DSA4262-Foursight/" }
 ---
 
+## In short
+
+Cells put a small chemical mark called m6A on some of their RNA, and when it goes wrong it's linked to cancer. Finding these marks in the lab is slow, so we built a model that predicts where they are from sequencing data. It placed 1st in the DSA4262 cohort.
+
 ## The problem
 
-m6A is a chemical mark on RNA that shapes how genes are expressed. Nanopore sequencing reads RNA directly as an electrical signal, so in principle it can spot these marks, but the signal is noisy and only about 4.5% of candidate sites are modified.
+A newer kind of sequencing, called nanopore, reads RNA directly as a tiny electrical current, and an m6A mark changes that current slightly. However, the signal is noisy, and only about 1 in 22 possible spots actually carries a mark.
 
-Existing detectors such as m6Anet score each candidate site on its own. Nearby sites on the same transcript carry related evidence, and none of the published methods or public code we found uses it.
+The best-known existing tool, m6Anet, looks at each spot on its own.
 
-## What I built
+## Our approach
 
-I led a team of four on an NUS course project using data from the Genome Institute of Singapore. I owned the modelling, evaluation, engineering and results platform, and wrote the first drafts of the report.
+Marks tend to appear close together. Two spots near each other on the same RNA are about twice as likely to both be marked as chance would suggest. So instead of judging each spot separately, our model also uses information from nearby spots.
 
-- **Read encoder.** A DeepSets network summarises each site's set of nanopore reads (9 signal features per read plus the 7-nucleotide sequence) into one site vector.
-- **Sites as a graph.** The candidate sites on each transcript form a graph, so evidence can flow between neighbours. I built and compared three designs. The main one is a two-head H2GCN that keeps a site's own evidence separate from its neighbours'.
-- **Learning from a failure.** A standard GCN scored about 0.14 PR AUC below LightGBM. Averaging over neighbours diluted each site's own evidence, which matters when positives are rare. Separating the two channels fixed it, and swapping neighbours for random sites removed most of the gain, so the graph structure is doing the work.
-- **Final model.** An ensemble of 3 designs × 2 seeds, trained on AWS. I reimplemented inference in plain NumPy so predictions need no deep-learning framework, with unit tests that check it against the PyTorch model.
+## What I did
 
-## Evaluation
+I led a team of four, and worked on the model, the engineering around it and the results website.
 
-Every split groups whole genes (5-fold cross-validation shared across both cell lines), so no gene appears in both training and testing. Results come with 1,000-resample gene-level bootstrap intervals and paired significance tests.
+- **Reading the signal.** Part of the model learns what each spot looks like from all of its readings.
+- **Connecting nearby spots.** Spots on the same RNA are connected like a network, so information can pass between them.
+- **A first attempt that didn't work.** The standard way of doing this made results worse, because mixing in the neighbours' information drowned out each spot's own. Keeping the two separate fixed this.
+- **Checking the neighbours mattered.** When we replaced each spot's neighbours with random spots, most of the improvement went away, which showed the model was using its neighbours.
 
-| PR AUC (held-out genes) | HCT116 | HEK293T |
-|---|---|---|
-| **Foursight** | **0.607** | **0.460** |
-| m6Anet | 0.503* | 0.356 |
-| LightGBM baseline | 0.472 | 0.392 |
+## Results
 
-\*m6Anet was pretrained on HCT116, so its HCT116 score isn't held out. The clean comparison is HEK293T: **+0.105 PR AUC** (p &lt; 0.001).
+We scored each model on how well it ranks the truly marked spots at the top of its list. The fairest comparison is on a cell line the published tool was never trained on, using genes our model never saw in training:
 
-- **New cell line.** Trained on HCT116 alone, two of the graph models beat m6Anet on unseen HEK293T by +0.073 and +0.076 PR AUC.
-- **Few reads.** With reads thinned to 1, 3 and 10 per site (simulated), PR AUC stayed at 0.333, 0.451 and 0.534, against 0.140, 0.221 and 0.368 for LightGBM.
-- **Outside data.** Applied to SG-NEx samples and checked against independent GLORI labels, it beat m6Anet on H9 (+0.038) and HepG2 (+0.103), with no clear difference on A549.
+| Model | Score (higher is better) |
+|---|---|
+| **Foursight (ours)** | **0.460** |
+| A strong standard model (LightGBM) | 0.392 |
+| The published tool (m6Anet) | 0.356 |
+| Random guessing | 0.072 |
 
-## Engineering
+Real samples often have only 3 to 5 readings per spot, far fewer than the 20 or more we trained on. With the readings cut down to one per spot, our model still scored 0.333, against 0.140 for the standard model.
 
-The project is an installable Python package with a command-line predictor, config-driven experiments tracked in Weights & Biases, 41 recorded design decisions, and every reported number traced to a committed result file. It scores 1,302,514 sites in about 5 minutes on an 8-core laptop.
+We also checked it against an independent lab method on three cell lines it had never seen. It beat the published tool on two of them (liver cancer and stem cells) and was level with it on the third (lung cancer).
 
-I also built a React results site that helps researchers shortlist which sites of a gene to test first, with separate pages for the public, scientists and model statistics.
+## Using the model
 
-<Placeholder label="Foursight results platform" ratio="16/10" />
+The model installs in one step and doesn't need any deep learning software to run. It scores all 1.3 million candidate spots in about 5 minutes on a laptop.
+
+I also built a website where researchers can look up a gene and get a shortlist of the spots most worth testing in the lab.
+
+<Figure
+  src="/images/projects/foursight-explore.jpg"
+  alt="The Foursight results website showing the MYC gene in liver cancer cells: a table of the three top-ranked candidate spots, and a map of the gene with every candidate spot marked by its rank."
+  width={1600}
+  height={1011}
+  caption="Looking up the MYC gene in liver cancer cells: its 50 candidate spots ranked, with the top three picked out."
+/>
+
+## For the technically minded
+
+The full method, the statistics behind every number and the model's results are on the results website, under [How it works](https://asjaytee.github.io/DSA4262-Foursight/#/how-it-works) and [Model stats](https://asjaytee.github.io/DSA4262-Foursight/#/model-stats). The code is on [GitHub](https://github.com/AsJayTee/DSA4262-Foursight).
 
 ## Limits
 
-Scores are relative ranks, not probabilities. The low-read results come from simulated thinning, and GLORI labels are incomplete.
+- Scores rank spots against each other. They aren't the chance that a spot is marked.
+- The few-readings test was simulated, by removing readings from well-covered spots.
+- The independent lab data misses some marks, so it isn't a perfect answer key.

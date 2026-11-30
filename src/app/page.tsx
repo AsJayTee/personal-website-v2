@@ -8,7 +8,7 @@ import CircularGallery from "@/components/CircularGallery";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import { ArrowUpRight } from "@/components/icons";
 import { projectCards } from "@/lib/projects";
-import { horizonCaret } from "@/content/horizon";
+import { horizonCaret, horizonCaretLight } from "@/content/horizon";
 import { about, aboutPhoto, contact, experience, hero, site } from "@/content/site";
 
 const delay = (ms: number) => ({ "--intro-delay": `${ms}ms` }) as CSSProperties;
@@ -27,10 +27,11 @@ export default function Home() {
             <HeroHeadline
               text={hero.headline}
               caret={horizonCaret}
+              caretLight={horizonCaretLight}
               className="text-[clamp(3rem,min(13vw,16svh),8.5rem)] font-medium leading-[0.95] tracking-[-0.04em]"
             />
             <p
-              className="intro-item mt-[min(32px,4svh)] max-w-[36rem] whitespace-pre-line text-[clamp(1rem,2.4svh,1.25rem)] leading-[1.6] text-muted"
+              className="intro-item mt-[min(32px,4svh)] max-w-[42rem] whitespace-pre-line text-[clamp(1rem,2.4svh,1.25rem)] leading-[1.6] text-muted"
               style={delay(100)}
             >
               {hero.sub}
@@ -45,7 +46,10 @@ export default function Home() {
           <div className="grid gap-10 md:grid-cols-[18rem_1fr] md:gap-16">
             {/* The photo and the text are set in src/content/site.ts (aboutPhoto and about). */}
             {aboutPhoto.src ? (
-              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-line">
+              <div
+                className="relative overflow-hidden rounded-2xl border border-line"
+                style={{ aspectRatio: aboutPhoto.ratio }}
+              >
                 <Image
                   src={aboutPhoto.src}
                   alt={aboutPhoto.alt}
@@ -55,7 +59,7 @@ export default function Home() {
                 />
               </div>
             ) : (
-              <Placeholder label="About photo" ratio="4/5" />
+              <Placeholder label="About photo" ratio={aboutPhoto.ratio} />
             )}
             <div className="flex flex-col gap-5 text-lg leading-relaxed text-muted">
               {about.map((para) => (

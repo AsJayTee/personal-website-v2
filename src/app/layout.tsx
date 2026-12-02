@@ -18,10 +18,10 @@ export const metadata: Metadata = {
   openGraph: { title: site.title, description: site.description, url: site.url, siteName: site.name, type: "website" },
   icons: {
     icon: [
-      // Browsers that read SVG icons take the SVG (a white network on a black circle); the rest the .ico/PNGs.
+      // Browsers that read SVG icons take the SVG (a black chat bubble with a white sparkle and thick white outline); the rest the .ico/PNGs.
       // A sized .ico (not "any") is what lets Chrome prefer the SVG.
       { url: "/favicon/favicon.ico", sizes: "32x32" },
-      { url: "/favicon/favicon.svg?v=5", type: "image/svg+xml" }, // ?v= makes browsers drop a cached copy
+      { url: "/favicon/favicon.svg?v=6", type: "image/svg+xml" }, // ?v= makes browsers drop a cached copy
       { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
     ],
